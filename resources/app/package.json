@@ -1,0 +1,16 @@
+{
+  "name": "atlas-iron-habit",
+  "version": "1.0.0",
+  "description": "Atlas — Iron Habit Daily Health Dashboard",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-packager . \"Atlas Iron Habit\" --platform=win32 --arch=x64 --out=dist --overwrite --ignore=dist"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-packager": "^15.5.2"
+  }
+}
