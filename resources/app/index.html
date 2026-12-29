@@ -8893,7 +8893,11 @@ let jLockInput    = '';     // digits typed on lock screen
 let jLockMode     = 'enter'; // 'enter' | 'set-new' | 'confirm-new'
 let jLockNewPin   = '';
 let jEditTimer    = null;
-let jUnlocked     = false;  // whether journal is currently unlocked this session
+// Whether journal is unlocked — persisted so it stays unlocked across reloads
+// until the user explicitly taps "Lock".
+function jGetUnlocked() { try { return localStorage.getItem('vitamind_journal_unlocked') === '1'; } catch(e) { return false; } }
+function jSetUnlocked(v) { try { if (v) localStorage.setItem('vitamind_journal_unlocked','1'); else localStorage.removeItem('vitamind_journal_unlocked'); } catch(e) {} }
+let jUnlocked     = jGetUnlocked();
 
 // ── Helpers ───────────────────────────────────────────────
 function jGenId() { return 'je_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
@@ -8953,7 +8957,7 @@ function jLockSubmit() {
   if (jLockMode === 'enter') {
     // Verify existing passcode
     if (pin === state.journalPasscode) {
-      jUnlocked = true;
+      jUnlocked = true; jSetUnlocked(true);
       document.getElementById('journal-lock').classList.remove('active');
       document.getElementById('jl-change-btn').style.display = '';
       jLockReset();
@@ -8993,7 +8997,7 @@ function jLockSubmit() {
     if (pin === jLockNewPin) {
       state.journalPasscode = pin;
       save();
-      jUnlocked = true;
+      jUnlocked = true; jSetUnlocked(true);
       jLockMode = 'enter';
       jLockNewPin = '';
       document.getElementById('jl-sub-text').textContent = 'Enter your 4-digit passcode';
@@ -9066,7 +9070,7 @@ function closeJournal() {
   jFlushSave();
 }
 function jLockAndClose() {
-  jUnlocked = false;
+  jUnlocked = false; jSetUnlocked(false);
   jCurrentId = null;
   document.getElementById('journal-lock').classList.remove('active');
   closeJournal();
@@ -11497,7 +11501,8 @@ input,select,textarea{font-size:16px!important;max-width:100%}
 #sidebar.mobile-open{transform:translateX(0)}
 #sidebar .nav-item{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:11px 10px;margin:0;font-size:13px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #sidebar,#sidebar *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
-.nav-drag-handle{opacity:1!important;display:flex!important;touch-action:none}
+.nav-drag-handle{opacity:1!important;display:flex!important;touch-action:none;width:40px!important;height:40px!important;padding:8px!important;margin-left:4px!important}
+.nav-drag-handle svg{width:22px!important;height:22px!important}
 .nav-spacer{display:none!important}
 #sidebar>.daily-overall,#sidebar>#new-day-btn,#sidebar>.new-day-btn{grid-column:unset}
 
