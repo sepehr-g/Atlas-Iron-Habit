@@ -1745,7 +1745,7 @@ body {
 /* ── FOCUS BUTTON CARD ───────────────────────────────────── */
 .focus-card {
   grid-column: 17 / 22;
-  grid-row: 1 / 3;
+  grid-row: 1 / 2;
   background: linear-gradient(145deg, rgba(255,30,60,0.1), var(--surface-0)) !important;
   border: 1px solid rgba(255,45,85,0.15) !important;
   cursor: pointer;
@@ -11469,14 +11469,17 @@ html,body{height:auto!important;overflow-x:hidden!important}
 input,select,textarea{font-size:16px!important;max-width:100%}
 
 /* top bar */
-#topbar{display:flex!important;flex-direction:column;position:static!important;gap:10px!important;padding:12px!important}
+#topbar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;position:static!important;gap:10px!important;padding:12px!important}
 #topbar>*{max-width:100%}
 #pc-panel{width:100%;min-width:0!important}
-#clock-area{text-align:center}
-.topbar-right{flex-wrap:wrap;justify-content:center}
+#clock-area{text-align:center;flex:1 1 100%}
+.topbar-right{flex-wrap:nowrap!important;justify-content:center;gap:8px!important;flex:1 1 100%}
+.topbar-right #date-display{display:none}
+.topbar-right .btn.btn-icon{flex-shrink:0}
 
-/* hamburger button (mobile only) */
-#mobile-menu-btn{display:flex!important;align-self:flex-start}
+/* hamburger button sits inline with the logo, same row, no empty row above */
+#mobile-menu-btn{display:flex!important;flex-shrink:0}
+#topbar-sound-btn{display:none!important}
 #mobile-nav-backdrop{display:none;position:fixed;inset:0;z-index:949;background:rgba(0,0,0,0.55);backdrop-filter:blur(2px)}
 #mobile-nav-backdrop.open{display:block}
 
@@ -11492,8 +11495,9 @@ input,select,textarea{font-size:16px!important;max-width:100%}
   background:rgba(8,10,16,0.98);backdrop-filter:blur(24px);
 }
 #sidebar.mobile-open{transform:translateX(0)}
-#sidebar .nav-item{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:11px 10px;margin:0;font-size:13px}
-.nav-drag-handle{opacity:1!important;display:flex!important}
+#sidebar .nav-item{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:11px 10px;margin:0;font-size:13px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#sidebar,#sidebar *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+.nav-drag-handle{opacity:1!important;display:flex!important;touch-action:none}
 .nav-spacer{display:none!important}
 #sidebar>.daily-overall,#sidebar>#new-day-btn,#sidebar>.new-day-btn{grid-column:unset}
 
@@ -11523,8 +11527,16 @@ input,select,textarea{font-size:16px!important;max-width:100%}
 .cal-month-label{min-width:0}
 .cal-title,.cal-month-nav{width:100%;justify-content:center}
 .tl-scroll{height:65vh;overflow-y:auto}
-.j-list{max-height:40vh}
+.j-list{max-height:40vh;width:100%!important}
 .j-editor{min-height:75vh}
+.j-page{flex-direction:column!important;padding-left:0!important}
+.j-page::before,.j-page::after,.j-rings{display:none!important}
+.j-entry-hdr,.j-toolbar{padding-left:14px!important;padding-right:14px!important}
+.j-entry-hdr,.j-mood-row{flex-wrap:wrap!important}
+.j-toolbar{flex-wrap:wrap!important}
+.j-topbar-right{flex-shrink:0}
+.j-topbar-left{min-width:0}
+.j-title,.j-sub{white-space:normal!important}
 #focus-overlay,#journal-overlay .j-editor{overflow-y:auto}
 #focus-overlay{justify-content:flex-start;padding:40px 12px}
 #focus-timer{font-size:18vw!important}
