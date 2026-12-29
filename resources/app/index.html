@@ -3979,7 +3979,92 @@ input[type=number] { -moz-appearance: textfield; }
 }
 </style>
 </head>
-<body>
+<!-- دکمه‌های همگام‌سازی -->
+<div style="margin: 10px; display: flex; gap: 8px;">
+  <button onclick="syncPushToCloud()">ذخیره در ابر</button>
+  <button onclick="syncPullFromCloud()">دریافت از ابر</button>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY", // Replace with your API key
+    authDomain: "atlas-iron-habit.firebaseapp.com",
+    projectId: "atlas-iron-habit",
+    storageBucket: "atlas-iron-habit.firebasestorage.app",
+    messagingSenderId: "419236005638",
+    appId: "YOUR_APP_ID" // Replace with your App ID
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  function getSyncKey() {
+    let key = localStorage.getItem("atlas_sync_key");
+    if (!key) {
+      key = prompt("لطفاً کلید همگام‌سازی خود را وارد کنید (حداقل ۱۰ کاراکتر):");
+      if (key && key.trim().length >= 10) {
+        localStorage.setItem("atlas_sync_key", key.trim());
+      } else {
+        alert("کلید نامعتبر است. عملیات لغو شد.");
+        return null;
+      }
+    }
+    return key;
+  }
+
+  window.syncPushToCloud = async function() {
+    const syncKey = getSyncKey();
+    if (!syncKey) return;
+
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key !== "atlas_sync_key") {
+        data[key] = localStorage.getItem(key);
+      }
+    }
+
+    try {
+      await setDoc(doc(db, "atlas_users", syncKey), {
+        data: data,
+        updatedAt: new Date().toISOString()
+      });
+      alert("اطلاعات با موفقیت در ابر ذخیره شد.");
+    } catch (e) {
+      alert("خطا در ذخیره اطلاعات: " + e.message);
+    }
+  };
+
+  window.syncPullFromCloud = async function() {
+    const syncKey = getSyncKey();
+    if (!syncKey) return;
+
+    try {
+      const docSnap = await getDoc(doc(db, "atlas_users", syncKey));
+      if (docSnap.exists()) {
+        const cloudData = docSnap.data().data;
+        
+        localStorage.clear();
+        localStorage.setItem("atlas_sync_key", syncKey);
+        
+        for (const [k, v] of Object.entries(cloudData)) {
+          localStorage.setItem(k, v);
+        }
+        alert("اطلاعات با موفقیت دریافت و جایگزین شد.");
+        location.reload();
+      } else {
+        alert("هیچ اطلاعاتی برای این کلید یافت نشد.");
+      }
+    } catch (e) {
+      alert("خطا در دریافت اطلاعات: " + e.message);
+    }
+  };
+</script>
+
+   <body>
 
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
