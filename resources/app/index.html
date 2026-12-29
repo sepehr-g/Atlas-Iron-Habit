@@ -6,6 +6,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 /* ============================================================
    VITAMIND — Design System
@@ -4516,7 +4517,7 @@ input[type=number] { -moz-appearance: textfield; }
         <div class="coffee-sub">Cups Today</div>
         <div class="coffee-scene">
           <div class="coffee-photo-frame">
-            <img class="coffee-mug-svg" src="images/Coffee.png" alt="Cup of coffee">
+            <img class="coffee-mug-svg" src="images/coffee.png" alt="Cup of coffee">
             <div class="steam-cont">
               <div class="steam-line"></div>
               <div class="steam-line"></div>
@@ -4537,7 +4538,7 @@ input[type=number] { -moz-appearance: textfield; }
         <div class="sunshine-count bump" id="sunshine-count">0</div>
         <div class="sunshine-sub">Minutes Outside</div>
         <div class="sunshine-orb-wrap">
-          <img class="sun-svg" src="images/Sun.png" alt="Sun">
+          <img class="sun-svg" src="images/sun.png" alt="Sun">
         </div>
         <div class="sunshine-btns">
           <button class="btn btn-ghost btn-sm" onclick="addSunshine(5)">+5m</button>
@@ -4951,7 +4952,7 @@ function load() {
   } catch(e) {}
 }
 
-// ── FIREBASE (simple username/password sync) ───────────────
+// ── FIREBASE (real auth: username/password, backed by Firebase Auth) ──
 const firebaseConfig = {
   apiKey: "AIzaSyBOvYh2L3R9tSX6TogMccpp-D9mNjc2_bo",
   authDomain: "atlas-iron-habit.firebaseapp.com",
@@ -4961,21 +4962,33 @@ const firebaseConfig = {
   appId: "1:419236005638:web:16d179a60fe1335dc84087",
   measurementId: "G-6ZTQYVS21B"
 };
-let kDb = null;
+let kDb = null, kAuth = null;
 try {
   firebase.initializeApp(firebaseConfig);
   kDb = firebase.firestore();
+  kAuth = firebase.auth();
+  kAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 } catch (e) { console.warn('Firebase init failed, running offline.', e); }
 
-let kUser = null;        // current logged-in username
+let kUser = null;        // current logged-in username (display only)
+let kUid  = null;        // current logged-in Firebase Auth uid (used as the doc id)
 let kSaveCloudTimer = null;
+let kBooted = false;     // becomes true once the very first auth check has resolved
+
+// A real username can't be used as an email address, so we turn it into one
+// behind the scenes: "sara" -> "sara@kelade-app.local". Firebase Auth only
+// ever sees this fake address; the person only ever types their username.
+function kUsernameToEmail(username) {
+  const safe = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  return safe + '@kelade-app.local';
+}
 
 // Push current state to the cloud (debounced), on top of the normal localStorage save.
 function kSaveCloud() {
-  if (!kDb || !kUser) return;
+  if (!kDb || !kUid) return;
   clearTimeout(kSaveCloudTimer);
   kSaveCloudTimer = setTimeout(() => {
-    kDb.collection('kelade_users').doc(kUser).set({ state: state }, { merge: true })
+    kDb.collection('kelade_users').doc(kUid).set({ username: kUser, state: state }, { merge: true })
       .catch(e => console.warn('Cloud save failed (offline?)', e));
   }, 900);
 }
@@ -4987,89 +5000,90 @@ function kAttemptLogin() {
   const userEl = document.getElementById('k-login-user');
   const passEl = document.getElementById('k-login-pass');
   const btn = document.getElementById('k-login-btn');
-  const username = (userEl.value || '').trim().toLowerCase();
+  const username = (userEl.value || '').trim();
   const password = passEl.value || '';
   kSetErr('');
   if (!username || !password) { kSetErr('نام کاربری و رمز رو وارد کن'); return; }
-  if (!kDb) { kSetErr('اتصال به دیتابیس برقرار نشد. اینترنتت رو چک کن.'); return; }
+  if (password.length < 6) { kSetErr('رمز باید حداقل ۶ کاراکتر باشه'); return; }
+  if (!kAuth) { kSetErr('اتصال به فایربیس برقرار نشد. اینترنتت رو چک کن.'); return; }
 
   btn.disabled = true;
   kSetStatus('در حال بررسی…');
+  const email = kUsernameToEmail(username);
 
-  kDb.collection('kelade_users').doc(username).get().then(doc => {
-    if (doc.exists) {
-      const data = doc.data();
-      if (data.password !== password) {
-        kSetErr('رمز اشتباهه');
+  kAuth.signInWithEmailAndPassword(email, password)
+    .then(cred => kOnAuthed(username, cred.user))
+    .catch(err => {
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+        // First time this username is used → create the account.
+        kAuth.createUserWithEmailAndPassword(email, password)
+          .then(cred => kOnAuthed(username, cred.user))
+          .catch(err2 => {
+            kSetStatus('');
+            btn.disabled = false;
+            kSetErr(kFriendlyAuthError(err2));
+          });
+      } else {
         kSetStatus('');
         btn.disabled = false;
-        return;
+        kSetErr(kFriendlyAuthError(err));
       }
-      kEnterApp(username, password, data.state || null);
-    } else {
-      // First time this username is used → create the account.
-      kDb.collection('kelade_users').doc(username).set({ password: password, state: null })
-        .then(() => kEnterApp(username, password, null))
-        .catch(e => {
-          kSetErr('ساخت حساب ناموفق بود. دوباره امتحان کن.');
-          kSetStatus('');
-          btn.disabled = false;
-        });
-    }
-  }).catch(e => {
-    kSetErr('اتصال برقرار نشد. اینترنتت رو چک کن.');
-    kSetStatus('');
-    btn.disabled = false;
-  });
+    });
 }
 
-function kEnterApp(username, password, cloudState) {
-  kUser = username;
-  STATE_KEY = 'vitamind_v1__' + username;
-  try {
-    localStorage.setItem('kelade_session_user', username);
-    localStorage.setItem('kelade_session_pass', password);
-  } catch (e) {}
-
-  if (cloudState) {
-    // Cloud copy exists → it's the source of truth for this login.
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(cloudState)); } catch (e) {}
+function kFriendlyAuthError(err) {
+  switch (err && err.code) {
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential': return 'رمز اشتباهه';
+    case 'auth/email-already-in-use': return 'این نام کاربری قبلاً گرفته شده';
+    case 'auth/weak-password': return 'رمز باید حداقل ۶ کاراکتر باشه';
+    case 'auth/network-request-failed': return 'اتصال برقرار نشد. اینترنتت رو چک کن.';
+    default: return 'یه مشکلی پیش اومد. دوباره امتحان کن.';
   }
+}
 
+// Called once Firebase Auth confirms who the person is (sign-in or sign-up).
+function kOnAuthed(username, user) {
+  kUser = username;
+  kUid  = user.uid;
+  STATE_KEY = 'vitamind_v1__' + kUid;
+
+  kDb.collection('kelade_users').doc(kUid).get().then(doc => {
+    const cloudState = (doc.exists && doc.data().state) ? doc.data().state : null;
+    if (cloudState) {
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(cloudState)); } catch (e) {}
+    }
+    kEnterApp();
+  }).catch(() => kEnterApp()); // offline fallback: just use whatever's cached locally
+}
+
+function kEnterApp() {
   document.getElementById('k-login-gate').classList.add('hidden');
   init();
   kSaveCloud(); // make sure a fresh account also gets an initial cloud copy
 }
 
 function kLogout() {
-  try {
-    localStorage.removeItem('kelade_session_user');
-    localStorage.removeItem('kelade_session_pass');
-  } catch (e) {}
-  location.reload();
+  if (kAuth) kAuth.signOut().finally(() => location.reload());
+  else location.reload();
 }
 
 function kBootLogin() {
-  let savedUser = '', savedPass = '';
-  try {
-    savedUser = localStorage.getItem('kelade_session_user') || '';
-    savedPass = localStorage.getItem('kelade_session_pass') || '';
-  } catch (e) {}
-
-  if (savedUser && savedPass && kDb) {
-    kSetStatus('در حال ورود…');
-    kDb.collection('kelade_users').doc(savedUser).get().then(doc => {
-      if (doc.exists && doc.data().password === savedPass) {
-        kEnterApp(savedUser, savedPass, doc.data().state || null);
-      } else {
-        kSetStatus('');
-        document.getElementById('k-login-user').value = savedUser;
-      }
-    }).catch(() => { kSetStatus(''); document.getElementById('k-login-user').value = savedUser; });
-  }
-
   document.getElementById('k-login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') kAttemptLogin(); });
   document.getElementById('k-login-user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('k-login-pass').focus(); });
+
+  if (!kAuth) return; // no Firebase → just sit on the login screen with an error already shown on attempt
+
+  kSetStatus('در حال بررسی ورود قبلی…');
+  kAuth.onAuthStateChanged(user => {
+    if (kBooted) return; // only act on the first resolution; later sign-outs are handled by kLogout's reload
+    kBooted = true;
+    kSetStatus('');
+    if (user) {
+      const username = (user.email || '').split('@')[0];
+      kOnAuthed(username, user);
+    }
+  });
 }
 
 // ── AUDIO ──────────────────────────────────────────────────
