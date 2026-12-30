@@ -5019,9 +5019,9 @@ let kDb = null, kAuth = null;
 try {
   firebase.initializeApp(firebaseConfig);
   kDb = firebase.firestore();
-  kDb.settings({ host: "firebase-proxy.sepehr-is-a-g.workers.dev", ssl: true, experimentalForceLongPolling: true });
+  kDb.settings({ host: "atlas-iron-habit.vercel.app/fbstore", ssl: true, experimentalForceLongPolling: true });
   kAuth = firebase.auth();
-  kAuth.useEmulator("https://firebase-proxy.sepehr-is-a-g.workers.dev", { disableWarnings: true });
+  kAuth.useEmulator("https://atlas-iron-habit.vercel.app/fbauth", { disableWarnings: true });
   kAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 } catch (e) { console.warn('Firebase init failed, running offline.', e); }
 
