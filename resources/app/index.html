@@ -5049,9 +5049,14 @@ let kDb = null, kAuth = null;
 try {
   firebase.initializeApp(firebaseConfig);
   kDb = firebase.firestore();
-  kDb.settings({ host: "firebase-proxy.sepehr-is-a-g.workers.dev", ssl: true, experimentalForceLongPolling: true });
+  // Route Firebase traffic through our own domain's /fbauth and /fbstore paths
+  // (see vercel.json) instead of hitting googleapis.com directly — those are the
+  // domains Iranian ISPs commonly throttle/block. Vercel rewrites them server-side.
+  // This only works when the page is actually served from the Vercel deployment
+  // (so these paths exist) — not when opened as a local file.
+  kDb.settings({ host: location.host + '/fbstore', ssl: true, experimentalForceLongPolling: true });
   kAuth = firebase.auth();
-  kAuth.useEmulator("https://firebase-proxy.sepehr-is-a-g.workers.dev", { disableWarnings: true });
+  kAuth.useEmulator(location.origin + '/fbauth', { disableWarnings: true });
   kAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 } catch (e) { console.warn('Firebase init failed, running offline.', e); }
 
