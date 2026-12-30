@@ -10201,10 +10201,11 @@ async function pcUpdateNetwork() {
     return;
   }
 
-  // Fallback: measure with a timed fetch of a tiny resource
+  // Fallback: measure with a timed fetch of this site's own page (same-origin,
+  // so it isn't affected by Iran's filtering of google.com)
   try {
     const t0 = performance.now();
-    await fetch('https://www.google.com/favicon.ico?_=' + Date.now(), { cache: 'no-store', mode: 'no-cors' });
+    await fetch(location.origin + '/?_=' + Date.now(), { cache: 'no-store' });
     const t1 = performance.now();
     const ms = Math.round(t1 - t0);
     // favicon is ~4KB; rough estimate
