@@ -5006,6 +5006,7 @@ function load() {
 }
 
 // ── FIREBASE (real auth: username/password, backed by Firebase Auth) ──
+// ── FIREBASE (real auth: username/password, backed by Firebase Auth) ──
 const firebaseConfig = {
   apiKey: "AIzaSyBOvYh2L3R9tSX6TogMccpp-D9mNjc2_bo",
   authDomain: "atlas-iron-habit.firebaseapp.com",
@@ -5019,7 +5020,9 @@ let kDb = null, kAuth = null;
 try {
   firebase.initializeApp(firebaseConfig);
   kDb = firebase.firestore();
+  kDb.settings({ host: "firebase-proxy.sepehr-is-a-g.workers.dev", ssl: true });   // ← کد سوم (Firestore)
   kAuth = firebase.auth();
+  kAuth.useEmulator("https://firebase-proxy.sepehr-is-a-g.workers.dev", { disableWarnings: true });  // ← کد دوم (Auth)
   kAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 } catch (e) { console.warn('Firebase init failed, running offline.', e); }
 
