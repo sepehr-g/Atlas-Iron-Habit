@@ -5081,7 +5081,49 @@ function kSaveCloud() {
 function kSetErr(msg) { document.getElementById('k-login-err').textContent = msg || ''; }
 function kSetStatus(msg) { document.getElementById('k-login-status').textContent = msg || ''; }
 
-function kAttemptLogin() {
+function kDelay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+// Iranian networks often reach Firebase slowly/unreliably without a VPN: a request
+// can succeed on the server while the response back to the browser gets dropped,
+// which looks like a failure here. This retries on network errors, and — if a
+// "create account" attempt looks like it failed but the account actually got made —
+// quietly signs in instead of surfacing an error.
+async function kLoginOrSignup(email, password, attemptsLeft) {
+  kSetStatus('در حال بررسی…');
+  try {
+    const cred = await kAuth.signInWithEmailAndPassword(email, password);
+    return cred.user;
+  } catch (err) {
+    if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+      kSetStatus('در حال ساخت حساب…');
+      try {
+        const cred2 = await kAuth.createUserWithEmailAndPassword(email, password);
+        return cred2.user;
+      } catch (err2) {
+        if (err2.code === 'auth/email-already-in-use') {
+          // The account was actually created by an earlier attempt that appeared to fail.
+          kSetStatus('در حال ورود…');
+          const cred3 = await kAuth.signInWithEmailAndPassword(email, password);
+          return cred3.user;
+        }
+        if (err2.code === 'auth/network-request-failed' && attemptsLeft > 0) {
+          kSetStatus('اتصال کند بود، دوباره امتحان می‌کنم…');
+          await kDelay(1800);
+          return kLoginOrSignup(email, password, attemptsLeft - 1);
+        }
+        throw err2;
+      }
+    }
+    if (err.code === 'auth/network-request-failed' && attemptsLeft > 0) {
+      kSetStatus('اتصال کند بود، دوباره امتحان می‌کنم…');
+      await kDelay(1800);
+      return kLoginOrSignup(email, password, attemptsLeft - 1);
+    }
+    throw err;
+  }
+}
+
+async function kAttemptLogin() {
   const userEl = document.getElementById('k-login-user');
   const passEl = document.getElementById('k-login-pass');
   const btn = document.getElementById('k-login-btn');
@@ -5093,27 +5135,16 @@ function kAttemptLogin() {
   if (!kAuth) { kSetErr('اتصال به فایربیس برقرار نشد. اینترنتت رو چک کن.'); return; }
 
   btn.disabled = true;
-  kSetStatus('در حال بررسی…');
   const email = kUsernameToEmail(username);
 
-  kAuth.signInWithEmailAndPassword(email, password)
-    .then(cred => kOnAuthed(username, cred.user))
-    .catch(err => {
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-        // First time this username is used → create the account.
-        kAuth.createUserWithEmailAndPassword(email, password)
-          .then(cred => kOnAuthed(username, cred.user))
-          .catch(err2 => {
-            kSetStatus('');
-            btn.disabled = false;
-            kSetErr(kFriendlyAuthError(err2));
-          });
-      } else {
-        kSetStatus('');
-        btn.disabled = false;
-        kSetErr(kFriendlyAuthError(err));
-      }
-    });
+  try {
+    const user = await kLoginOrSignup(email, password, 2);
+    kOnAuthed(username, user);
+  } catch (err) {
+    kSetStatus('');
+    btn.disabled = false;
+    kSetErr(kFriendlyAuthError(err));
+  }
 }
 
 function kFriendlyAuthError(err) {
