@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/fbauth/identitytoolkit.googleapis.com/:path*", "destination": "https://identitytoolkit.googleapis.com/:path*" },
+    { "source": "/fbauth/securetoken.googleapis.com/:path*", "destination": "https://securetoken.googleapis.com/:path*" },
+    { "source": "/fbstore/:path*", "destination": "https://firestore.googleapis.com/:path*" }
+  ]
+}
