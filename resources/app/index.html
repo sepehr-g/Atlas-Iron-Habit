@@ -4254,27 +4254,21 @@ input[type=number] { -moz-appearance: textfield; }
         </div>
       </div>
       <div class="pm-axis-row">
-        <span>← Not Urgent</span>
-        <span>Urgent →</span>
+        <span>← Urgent</span>
+        <span>Not Urgent →</span>
       </div>
       <div class="pm-grid">
-        <!-- Q2: Not Urgent + Important -->
-        <div class="pm-quadrant q2" id="pm-q2">
-          <div class="pm-q-label">📅 Schedule</div>
-          <div class="pm-q-sub">Not Urgent · Important</div>
-          <div class="pm-tasks-list" id="pm-tasks-q2"></div>
-        </div>
         <!-- Q1: Urgent + Important -->
         <div class="pm-quadrant q1" id="pm-q1">
           <div class="pm-q-label">🔥 Do First</div>
           <div class="pm-q-sub">Urgent · Important</div>
           <div class="pm-tasks-list" id="pm-tasks-q1"></div>
         </div>
-        <!-- Q4: Not Urgent + Not Important -->
-        <div class="pm-quadrant q4" id="pm-q4">
-          <div class="pm-q-label">🗑 Eliminate</div>
-          <div class="pm-q-sub">Not Urgent · Not Important</div>
-          <div class="pm-tasks-list" id="pm-tasks-q4"></div>
+        <!-- Q2: Not Urgent + Important -->
+        <div class="pm-quadrant q2" id="pm-q2">
+          <div class="pm-q-label">📅 Schedule</div>
+          <div class="pm-q-sub">Not Urgent · Important</div>
+          <div class="pm-tasks-list" id="pm-tasks-q2"></div>
         </div>
         <!-- Q3: Urgent + Not Important -->
         <div class="pm-quadrant q3" id="pm-q3">
@@ -4282,10 +4276,16 @@ input[type=number] { -moz-appearance: textfield; }
           <div class="pm-q-sub">Urgent · Not Important</div>
           <div class="pm-tasks-list" id="pm-tasks-q3"></div>
         </div>
+        <!-- Q4: Not Urgent + Not Important -->
+        <div class="pm-quadrant q4" id="pm-q4">
+          <div class="pm-q-label">🗑 Eliminate</div>
+          <div class="pm-q-sub">Not Urgent · Not Important</div>
+          <div class="pm-tasks-list" id="pm-tasks-q4"></div>
+        </div>
       </div>
       <div class="pm-bottom-axis">
-        <span>↓ Not Important</span>
         <span>↑ Important</span>
+        <span>↓ Not Important</span>
       </div>
     </div>
   </div>
