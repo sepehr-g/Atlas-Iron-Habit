@@ -1867,9 +1867,9 @@ body {
 .task-drag-handle:active { cursor:grabbing; }
 .task-item.dragging { opacity:.35; outline:1px dashed rgba(0,200,255,.4); }
 .task-item.drag-over { border-color:rgba(0,200,255,.55); box-shadow:0 -2px 0 rgba(0,200,255,.45); }
-.task-del { opacity: 0; transition: opacity 0.2s; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; padding: 2px; }
+.task-del { opacity: 0.55; transition: opacity 0.2s, background 0.2s, color 0.2s; background: rgba(255,255,255,0.05); border: none; border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 14px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .task-item:hover .task-del { opacity: 1; }
-.task-del:hover { color: var(--red); }
+.task-del:hover, .task-del:active { opacity: 1; background: rgba(255,45,85,0.14); color: var(--red); }
 .task-input-row { display: flex; gap: 6px; margin-top: 10px; }
 .task-input-row input { flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 9px; color: var(--text-primary); font-size: 12px; padding: 8px 12px; font-family: var(--font-sans); outline: none; transition: var(--trans); }
 .task-input-row input:focus { border-color: var(--cyan-mid); background: rgba(0,200,255,0.04); }
@@ -11687,6 +11687,11 @@ input,select,textarea{font-size:16px!important;max-width:100%}
 .pushup-right{flex-basis:118px}
 .pm-grid{grid-template-columns:1fr!important;grid-template-rows:none!important}
 .pm-grid>*{min-height:140px}
+.pm-axis-row,.pm-bottom-axis{display:none!important}
+.pm-quadrant.q1{order:1}
+.pm-quadrant.q3{order:2}
+.pm-quadrant.q2{order:3}
+.pm-quadrant.q4{order:4}
 .task-input-row,.vit-add-row,.nt-add-row,.sunshine-custom-row,.task-priority-row,.focus-btns-row,.hl-input-row,.hl-log-input-row,.hl-stack-add-row{flex-wrap:wrap}
 .nt-body,.nt-setup-grid{grid-template-columns:minmax(0,1fr)!important}
 .nt-modal-add-row{grid-template-columns:1fr 1fr!important}
@@ -11698,7 +11703,9 @@ input,select,textarea{font-size:16px!important;max-width:100%}
 .chk-body{gap:12px!important}
 .chk-body>.priority-matrix-card{min-height:360px}
 .cal-side,.tl-side,.hl-sidebar,.hl-main{overflow:visible!important}
-.hl-main,.wc-body{padding:14px 12px!important}
+.hl-main,.wc-body,.sleep-body{padding:14px 12px!important}
+.sleep-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.sleep-tab{padding:7px 10px;font-size:9.5px;white-space:nowrap;flex-shrink:0}
 .cal-grid,.cal-dow-row{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 .cal-month-label{min-width:0}
 .cal-title,.cal-month-nav{width:100%;justify-content:center}
@@ -11728,6 +11735,14 @@ input,select,textarea{font-size:16px!important;max-width:100%}
 .focus-corner{width:56px!important;height:56px!important}
 .wc-grid,.hl-overview-grid,.sleep-tips-grid,.sleep-wind-grid,.sleep-log-grid{grid-template-columns:minmax(0,1fr)!important}
 .hl-stat-grid,.sleep-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* sleep cycle calculator */
+.sc-mode-row{flex-direction:column;gap:6px;max-width:100%}
+.sc-mode-btn{white-space:normal;text-align:center;line-height:1.35;padding:10px 10px}
+.sc-input-area{gap:10px}
+.sc-time-input{width:130px!important;font-size:22px!important}
+.sc-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+.sc-info-box{grid-template-columns:minmax(0,1fr)!important;gap:16px;padding:16px 16px}
 
 /* popups */
 #water-popup{left:12px;right:12px;bottom:12px}
